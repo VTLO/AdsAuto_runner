@@ -4,6 +4,8 @@
 
 **64 scripts d'automatisation publicitaire et marketing, recodés en JavaScript déterministe, conformes aux règles Google 2026, en une seule application hors ligne pour Android et Windows.**
 
+**Une ligne suffit** : décrivez votre projet (« Plomberie Alpes, plombier à Grenoble, plomberie-alpes.fr, 1 500 €/mois, CPA cible 30 € »). L'application en extrait localement l'entreprise, la ville, le site, le budget et les cibles, puis exécute les 64 scripts en direct dans une scène 3D temps réel (un métier par nœud, un satellite par script) et rend un bilan avec pack ZIP complet.
+
 Les agents publicitaires et marketing du dépôt [`VTLO/agency-agents`](https://github.com/VTLO/agency-agents) sont repris sous forme de scripts : chaque script applique le cadre de travail de l'agent (contrôles, formules, limites de caractères, règles Google) sans IA, sans compte et sans réseau. Le résultat est instantané, reproductible et ne transmet aucune donnée.
 
 <p align="center"><img src="assets/guide.svg" alt="Guide de démarrage" width="100%"></p>
@@ -30,7 +32,7 @@ Consent Mode v2, `ad_storage` comme signal unique des données publicitaires (15
 
 ## Utilisation
 
-Au premier lancement, le guide détaillé s'affiche (8 étapes) ; le bouton **Guide** le rouvre à tout moment. Le profil **Projet** pré-remplit les champs communs. « Charger l'exemple » montre chaque script avec des données réalistes.
+Au premier lancement, le guide détaillé s'affiche (8 étapes) ; le bouton **Guide** le rouvre à tout moment. La ligne de projet pré-remplit les champs communs (le profil **Projet** les affiche et les modifie). Thèmes clair et vert profond, vitesse du pipeline réglable. « Charger l'exemple » montre chaque script avec des données réalistes.
 
 ### Windows
 1. `npm install && npm run build`

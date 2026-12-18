@@ -11,11 +11,11 @@ const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const FONT = "'Google Sans Mono','JetBrains Mono',ui-monospace,Consolas,'DejaVu Sans Mono',monospace";
 const SANS = "'Google Sans','Product Sans',Inter,'Segoe UI',Roboto,Arial,sans-serif";
 const STAR = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" fill="url(#sp)" d="M12 0C12.6 6.6 17.4 11.4 24 12C17.4 12.6 12.6 17.4 12 24C11.4 17.4 6.6 12.6 0 12C6.6 11.4 11.4 6.6 12 0Z"/>`;
-const defs = `<defs><linearGradient id="sp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285f4"/><stop offset=".45" stop-color="#ea4335"/><stop offset=".75" stop-color="#fbbc04"/><stop offset="1" stop-color="#34a853"/></linearGradient><filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#3c4043" flood-opacity=".10"/></filter></defs>`;
+const defs = `<defs><linearGradient id="sp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285f4"/><stop offset=".45" stop-color="#ea4335"/><stop offset=".75" stop-color="#fbbc04"/><stop offset="1" stop-color="#34a853"/></linearGradient><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#3c4043" flood-opacity=".10"/></filter></defs>`;
 const PILL = [['#e1ebfd', '#1a56c4'], ['#ece3fb', '#6d3fc0'], ['#dcf3e3', '#17713a']];
 
 /* ---------- bannière du dépôt : tous les scripts ---------- */
-const W = 1280, COLS = 3, PW = 394, GAP = 24, X0 = 36, LH = 16.5, HEAD = 128;
+const W = 1280, COLS = 3, PW = 394, GAP = 24, X0 = 36, LH = 16.5, HEAD = 596;
 const blocs = CATEGORIES.map((c) => ({ c, L: RUNNERS.filter((r) => r.cat === c.id) }));
 const rows = []; for (let i = 0; i < blocs.length; i += COLS) rows.push(blocs.slice(i, i + COLS));
 const T = Math.max(8, RUNNERS.length * 0.14);
@@ -37,15 +37,50 @@ rows.forEach((row) => {
   });
   y += hh + GAP;
 });
+
+const COL = { audit: '#34a853', creation: '#ea4335', 'mots-cles': '#4285f4', budget: '#f9ab00', mesure: '#12b5cb', social: '#a142f4', ventes: '#fa7b17', contenu: '#5bb974', automation: '#669df6' };
+const GLY = {
+  audit: '<path d="M0-11 L10-6 V3 Q0 12 0 12 Q0 12 -10 3 V-6Z M-4 0 L-1 3 L5-3" />',
+  creation: '<path d="M-8 9 L-6 3 L5-8 L9-4 L-2 7Z M-6 3 L-2 7"/>',
+  'mots-cles': '<circle cx="-2" cy="-2" r="7"/><path d="M3 3 L10 10"/>',
+  budget: '<circle r="10"/><path d="M4-5 Q-6-9-6 0 Q-6 9 4 5 M-8-1H3 M-8 2H3"/>',
+  mesure: '<path d="M-9 9V1 M-2 9V-5 M5 9V-10" stroke-width="4"/>',
+  social: '<path d="M-10-3H0L9-9V9L0 3H-10Z"/>',
+  ventes: '<circle cx="-4" r="7"/><circle cx="4" r="7"/>',
+  contenu: '<path d="M-10 8L-3 0 1 4 10-6 M3-6H10V1"/>',
+  automation: '<circle r="5"/><path d="M0-11V-7 M0 7V11 M-11 0H-7 M7 0H11 M-8-8L-5-5 M5 5L8 8 M8-8L5-5 M-5 5L-8 8"/>',
+};
+const HCX = 640, HCY = 322, RO = 222, RI = 124;
+let hero = `<rect x="0" y="0" width="${W}" height="${HEAD - 8}" fill="#eef2f8"/>`;
+hero += `<circle cx="${HCX}" cy="${HCY}" r="${RO + 40}" fill="none" stroke="#c9d0dc" stroke-width="2"/>`;
+hero += `<circle id="ro" cx="${HCX}" cy="${HCY}" r="${RO}" fill="none" stroke="#c9d0dc" stroke-width="2.4"/>`;
+hero += `<circle cx="${HCX}" cy="${HCY}" r="${RI}" fill="none" stroke="#b7c0cf" stroke-width="2" stroke-dasharray="3 9"><animate attributeName="stroke-dashoffset" values="0;-48" dur="3s" repeatCount="indefinite"/></circle>`;
+hero += STAR(36, 30, 1.7) + `<text x="84" y="62" font-family="${SANS}" font-size="38" fill="#1f1f1f">AdsAuto_<tspan fill="#1a73e8">runner</tspan></text>`;
+hero += `<text x="${W - 36}" y="46" text-anchor="end" font-family="${FONT}" font-size="13" fill="#5f6368">${RUNNERS.length} scripts · ${CATEGORIES.length} métiers · ${WORKFLOWS.length} workflows · règles Google 2026</text><text x="${W - 36}" y="68" text-anchor="end" font-family="${FONT}" font-size="13" fill="#5f6368">une ligne de projet → pipeline complet · Android + Windows · hors ligne</text>`;
+// cœur
+hero += `<circle cx="${HCX}" cy="${HCY}" r="44" fill="#fdfdfe" filter="url(#sh)"/><g transform="translate(${HCX} ${HCY})"><g><animateTransform attributeName="transform" type="rotate" values="0;360" dur="6s" repeatCount="indefinite"/>${['#4285f4', '#ea4335', '#fbbc04', '#34a853'].map((c, i) => `<path d="M${(26 * Math.cos(i * Math.PI / 2 + 0.2)).toFixed(1)} ${(26 * Math.sin(i * Math.PI / 2 + 0.2)).toFixed(1)} A26 26 0 0 1 ${(26 * Math.cos((i + 1) * Math.PI / 2 - 0.2)).toFixed(1)} ${(26 * Math.sin((i + 1) * Math.PI / 2 - 0.2)).toFixed(1)}" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round"/>`).join('')}</g></g>`;
+hero += `<text x="${HCX}" y="${HCY + 74}" text-anchor="middle" font-family="${SANS}" font-size="17" fill="#1f1f1f">AdsAuto_runner</text><text x="${HCX}" y="${HCY + 93}" text-anchor="middle" font-family="${FONT}" font-size="11.5" fill="#5f6368">pipeline en cours</text>`;
+const NT = CATEGORIES.length * 0.9;
+CATEGORIES.forEach((c, i) => {
+  const a = -Math.PI / 2 + Math.PI / 9 + (i / CATEGORIES.length) * 2 * Math.PI, x = HCX + RO * Math.cos(a), y = HCY + RO * Math.sin(a), col = COL[c.id], dx = Math.cos(a) > 0.05 ? 1 : -1;
+  const nb = RUNNERS.filter((r) => r.cat === c.id).length, l1 = c.nom, l2 = `${nb} scripts`, pw = Math.max(l1.length * 8.2, 90) + 66, ph = 50;
+  const x0 = dx > 0 ? x : x - pw, tx0 = dx > 0 ? x + 44 : x0 + 18;
+  const k0 = ((i * 0.9) / NT).toFixed(4), k1 = (((i + 1) * 0.9) / NT).toFixed(4);
+  hero += `<rect x="${x0}" y="${y - ph / 2}" width="${pw}" height="${ph}" rx="28" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="1.8"/>`;
+  hero += `<text x="${tx0}" y="${y - 3}" font-family="${SANS}" font-size="15" font-weight="500" fill="${col}">${esc(l1)}</text><text x="${tx0}" y="${y + 16}" font-family="${FONT}" font-size="12" fill="#5f6368">${l2}</text>`;
+  hero += `<circle cx="${x}" cy="${y}" r="34" fill="none" stroke="${col}" stroke-width="2"><animate attributeName="r" values="34;34;62;62" keyTimes="0;${k0};${k1};1" dur="${NT}s" repeatCount="indefinite" calcMode="linear"/><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;${k0};${(+k0 + 0.002).toFixed(4)};${k1};1" dur="${NT}s" repeatCount="indefinite"/></circle>`;
+  hero += `<circle cx="${x}" cy="${y}" r="32" fill="#fdfdfe" stroke="${col}" stroke-width="6" filter="url(#sh)"/><g transform="translate(${x} ${y})" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${GLY[c.id]}</g>`;
+  hero += `<circle r="4.5" fill="${col}"><animateMotion dur="${(10 + (i % 3)).toFixed(1)}s" begin="${(-i * 1.1).toFixed(1)}s" repeatCount="indefinite" path="M${HCX + RO} ${HCY} A${RO} ${RO} 0 1 1 ${HCX - RO} ${HCY} A${RO} ${RO} 0 1 1 ${HCX + RO} ${HCY}"/></circle>`;
+  // paquet cœur -> nœud
+  hero += `<circle r="5" fill="${col}" opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;${k0};${(+k0 + 0.003).toFixed(4)};${(+k0 + 0.45 / NT).toFixed(4)};1" dur="${NT}s" repeatCount="indefinite"/><animateMotion dur="${NT}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;${k0};${(+k0 + 0.45 / NT).toFixed(4)};1" path="M${HCX} ${HCY} L${x.toFixed(1)} ${y.toFixed(1)}"/></circle>`;
+});
+
 const wf = WORKFLOWS.map((w) => w.nom).join(' · ');
 const H = Math.ceil(y + 52);
 const banner = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="AdsAuto_runner : ${RUNNERS.length} scripts">
 ${defs}
 <rect width="${W}" height="${H}" fill="#e9eef6"/>
-${STAR(36, 34, 2)}
-<text x="96" y="68" font-family="${SANS}" font-size="44" fill="#1f1f1f">AdsAuto_<tspan fill="#1a73e8">runner</tspan></text>
-<text x="${W - 36}" y="52" text-anchor="end" font-family="${FONT}" font-size="13" fill="#5f6368">${RUNNERS.length} scripts · ${CATEGORIES.length} métiers · ${WORKFLOWS.length} workflows · règles Google 2026 · hors ligne</text>
-<rect x="${W - 116}" y="64" width="80" height="24" rx="12" fill="#fdfdfe"/><text x="${W - 76}" y="80.5" text-anchor="middle" font-family="${FONT}" font-size="12" fill="#1a73e8">exécution…<animate attributeName="opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/></text>
+${hero}
 ${corps}
 <rect x="36" y="${H - 44}" width="${W - 72}" height="30" rx="15" fill="#fdfdfe"/>
 <rect x="46" y="${H - 39}" width="66" height="20" rx="10" fill="#e1ebfd"/><text x="79" y="${H - 25}" text-anchor="middle" font-family="${FONT}" font-size="11" font-weight="700" fill="#1a56c4">WORKFLOWS</text>
@@ -55,7 +90,7 @@ ${corps}
 writeFileSync(join(racine, 'assets/banner.svg'), banner);
 
 /* ---------- bandeau du guide (8 étapes) ---------- */
-const ETAPES = ['Choisir un script', 'Profil Projet', 'Saisir / importer', 'Exécuter', 'Exporter', 'Workflow', 'Règles Google', 'Garder la main'];
+const ETAPES = ['Projet en une ligne', 'Pipeline en 3D', 'Saisir / importer', 'Exécuter', 'Exporter', 'Workflow', 'Règles Google', 'Garder la main'];
 const GW = 1280, GH = 290, cell = (GW - 72) / 4, TG = ETAPES.length * 1.4;
 let gs = '';
 ETAPES.forEach((e, k) => {

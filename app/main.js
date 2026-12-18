@@ -1,3 +1,5 @@
+import { createScene } from './scene.js';
+import { analyserLigne, LIBELLES, formaterValeur, lancerPipeline } from './pipeline.js';
 import { CATEGORIES, RUNNERS, WORKFLOWS, parId, exporterTexte, REGLES, MAJ_REGLES, SOURCES_PRINCIPALES } from '../core/registry.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -64,13 +66,77 @@ function valeursInitiales(r) { const o = {}; r.champs.forEach((c) => { let v = c
 
 /* ---------- vues ---------- */
 const vue = $('#vue');
+let sceneCourante = null, arretPipeline = false;
+function quitterScene() { arretPipeline = true; if (sceneCourante) { sceneCourante.destroy(); sceneCourante = null; } }
+function vueSet(...n) { quitterScene(); vue.replaceChildren(...n); }
+const sombre = () => document.documentElement.classList.contains('sombre');
+const CAT_COL = { audit: '#34a853', creation: '#ea4335', 'mots-cles': '#4285f4', budget: '#f9ab00', mesure: '#12b5cb', social: '#a142f4', ventes: '#fa7b17', contenu: '#5bb974', automation: '#669df6' };
+const EXEMPLE_LIGNE = 'Plomberie Alpes, plombier à Grenoble, plomberie-alpes.fr, 1 500 €/mois, CPA cible 30 €';
+const fmtDur = (ms) => (ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1).replace('.', ',') + ' s');
+
+function rapportMd(res, pj) {
+  const L = ['# Rapport projet : ' + (pj.entreprise || 'AdsAuto_runner'), '', Object.entries(LIBELLES).filter(([k]) => pj[k] !== '' && pj[k] != null).map(([k, l]) => `- ${l} : ${formaterValeur(k, pj[k])}`).join('\n'), ''];
+  CATEGORIES.forEach((c) => { const x = res.filter((r) => r.r.cat === c.id); if (!x.length) return; L.push('## ' + c.nom, ''); x.forEach((r) => { L.push('### ' + r.r.nom, ''); L.push(r.sortie ? exporterTexte(r.sortie) : 'Saisie à corriger : ' + r.erreur, ''); }); });
+  return L.join('\n');
+}
+
+function accueil() {
+  quitterScene(); arretPipeline = false; marquer('accueil');
+  const ligne = h('input', { class: 'ligne', placeholder: EXEMPLE_LIGNE, spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Décrivez votre projet en une ligne' });
+  ligne.value = store.get('ligne', '');
+  const chips = h('div', { class: 'chips' });
+  const bouton = h('button', { class: 'b p go', type: 'submit' }, '▶ Lancer le pipeline');
+  const canvas = h('canvas', { id: 'scene' });
+  const barre = h('i'), hudTxt = h('span', { class: 't' }, 'Décrivez votre projet puis lancez : les ' + RUNNERS.length + ' scripts s\'exécutent en direct.'), hudN = h('span', { class: 'n' }, '0 / ' + RUNNERS.length);
+  const vit = h('select', { 'aria-label': 'Vitesse' }, [['fluide', 'Fluide (~8 s)'], ['rapide', 'Rapide (~3 s)'], ['instantane', 'Instantané']].map(([v, l]) => h('option', { value: v }, l)));
+  vit.value = store.get('vitesse', 'fluide'); vit.onchange = () => store.set('vitesse', vit.value);
+  const stop = h('button', { class: 'b', type: 'button', style: 'display:none', onclick: () => { arretPipeline = true; } }, '■ Arrêter');
+  const form = h('form', { class: 'uneligne', onsubmit: (e) => { e.preventDefault(); lancer(); } }, h('span', { class: 'spark-mini' }, '✦'), ligne, bouton);
+  const stage = h('section', { class: 'stage' }, canvas, form, chips, h('div', { class: 'hud' }, h('div', { class: 'hl' }, hudN, hudTxt), h('div', { class: 'hr2' }, vit, stop), h('div', { class: 'pb' }, barre)));
+  const resultat = h('div', { id: 'resultat' });
+  vueSet(h('button', { class: 'b menu', onclick: () => $('aside').classList.add('on') }, '☰ Menu'), stage, resultat);
+  const sc = createScene(canvas, { sombre }); sceneCourante = sc;
+  sc.setCats(CATEGORIES.map((c) => ({ id: c.id, nom: c.nom, col: CAT_COL[c.id] || '#4285f4', scripts: RUNNERS.filter((r) => r.cat === c.id).map((r) => r.id) })));
+  const majChips = () => { const d = analyserLigne(ligne.value); chips.replaceChildren(...Object.keys(LIBELLES).filter((k) => d[k] != null && d[k] !== '').map((k) => h('span', { class: 'chip' }, h('small', {}, LIBELLES[k]), formaterValeur(k, d[k])))); return d; };
+  ligne.oninput = majChips; majChips();
+  $('aside').classList.remove('on');
+  let enCours = false;
+  async function lancer() {
+    if (enCours) return; enCours = true; arretPipeline = false;
+    const d = majChips(); Object.assign(projet, d); store.set('projet', projet); store.set('ligne', ligne.value);
+    sc.reinit(); sc.setRunning(true); sc.setEtat('marche'); resultat.replaceChildren(); bouton.disabled = true; stop.style.display = ''; barre.style.width = '0%';
+    const ordre = CATEGORIES.flatMap((c) => RUNNERS.filter((r) => r.cat === c.id)), idx = {};
+    ordre.forEach((r) => { const l = (idx[r.cat] ||= []); l.push(r.id); });
+    etat('pipeline : exécution…', true);
+    const res = await lancerPipeline({ runners: ordre, vitesse: vit.value, arret: () => arretPipeline,
+      valeursPour: (r) => { const v = valeursInitiales(r); Object.keys(r.exemple).forEach((k) => { const c = r.champs.find((x) => x.id === k); if (!(c && c.depuis && projet[c.depuis] !== '' && projet[c.depuis] != null)) v[k] = r.exemple[k]; }); return v; },
+      onStart: (r, i, n) => { sc.demarrer(r.cat, idx[r.cat].indexOf(r.id)); hudN.textContent = `${i + 1} / ${n}`; hudTxt.textContent = r.nom; etat(`${r.id}(projet) · calcul local`, true); },
+      onDone: (r, i, n, out, err) => { sc.terminer(r.cat, idx[r.cat].indexOf(r.id), !err); sc.setProgress((i + 1) / n); barre.style.width = ((i + 1) / n) * 100 + '%'; } });
+    sc.setRunning(false); sc.setEtat('termine'); enCours = false; bouton.disabled = false; stop.style.display = 'none';
+    const ko = res.filter((x) => x.erreur).length, total = res.reduce((a, x) => a + x.dur, 0);
+    hudTxt.textContent = arretPipeline ? 'Arrêté' : `Terminé : ${res.length - ko} scripts exécutés${ko ? ', ' + ko + ' à corriger' : ''}`;
+    etat(`pipeline terminé · ${res.length} scripts`);
+    if (!arretPipeline) rendreBilan(resultat, res, total, lancer);
+  }
+}
+function rendreBilan(zone, res, calc, relancer) {
+  const ko = res.filter((x) => x.erreur).length;
+  const md = rapportMd(res, projet);
+  const fichiers = [{ nom: '00-rapport-projet.md', txt: md }];
+  res.forEach((x, k) => { if (!x.sortie) return; const id = String(k + 1).padStart(2, '0') + '-' + x.r.id; fichiers.push({ nom: id + '/resultat.txt', txt: exporterTexte(x.sortie) }); (x.sortie.exports || []).forEach((e) => fichiers.push({ nom: id + '/' + e.nom, txt: e.txt })); });
+  const kp = h('div', { class: 'kp' }, [['Scripts exécutés', `${res.length - ko} / ${res.length}`, ko ? 'warn' : 'ok'], ['Temps de calcul', fmtDur(calc), 'ok'], ['Fichiers produits', fichiers.length, ''], ['Données envoyées', '0 octet', 'ok']].map(([l, v, e]) => h('div', { class: 'k ' + e }, h('small', {}, l), h('b', {}, String(v)))));
+  const outils = h('div', { class: 'tools' }, h('button', { class: 'b p', onclick: () => download('AdsAuto_runner-pack.zip', '', 'application/zip', zip(fichiers)) }, '⬇ Pack complet (.zip)'), h('button', { class: 'b', onclick: () => copier(md) }, 'Copier le rapport'), h('button', { class: 'b', onclick: () => download('rapport-projet.md', md, 'text/markdown') }, 'Rapport (.md)'), h('button', { class: 'b', onclick: relancer }, '↻ Relancer'));
+  const grille = h('div', { class: 'bilan' }, CATEGORIES.map((c) => { const x = res.filter((r) => r.r.cat === c.id); if (!x.length) return null; return h('div', { class: 'bc', style: `--c:${CAT_COL[c.id]}` }, h('h3', {}, h('i'), c.nom, h('small', {}, x.length)), x.map((r) => { const k = r.sortie?.resume?.[0]; return h('button', { class: 'br', onclick: () => ouvrirRunner(r.r.id) }, h('span', {}, r.r.nom.replace(/\s*\(.*?\)\s*/g, ' ').trim()), h('em', { class: k?.e || '' }, k ? `${k.l} : ${k.v}` : r.erreur ? 'à corriger' : '')); })); }));
+  zone.replaceChildren(h('h2', {}, 'Résultat du pipeline'), kp, outils, grille); zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function ouvrirRunner(id) {
   const r = parId(id); store.set('dernier', id); marquer(id);
   const val = valeursInitiales(r), sortie = h('div', {}), form = h('div', { class: 'card' });
   const dessiner = () => { form.replaceChildren(...r.champs.map((c) => champ(c, val))); };
   dessiner();
   const lancer = async () => { sortie.replaceChildren(h('p', { class: 'src' }, 'Calcul…')); etat(`${r.id}(…) · calcul local`, true); try { const res = await r.run(structuredClone(val)); etat(`${r.id} → ${(res.resume || []).slice(0, 2).map((k) => k.l + ' ' + k.v).join(' · ')}`); sortie.replaceChildren(rendreResultat(res)); sortie.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { sortie.replaceChildren(h('div', { class: 'card' }, h('b', {}, 'Saisie à corriger'), h('p', {}, String(e.message || e)))); } };
-  vue.replaceChildren(h('button', { class: 'b menu', onclick: () => $('aside').classList.add('on') }, '☰ Menu'), h('h1', {}, r.nom), h('p', {}, r.desc), h('p', { class: 'src' }, 'Recodé depuis : ' + r.source + ' · exécution locale, sans IA ni réseau'), form,
+  vueSet(h('button', { class: 'b menu', onclick: () => $('aside').classList.add('on') }, '☰ Menu'), h('h1', {}, r.nom), h('p', {}, r.desc), h('p', { class: 'src' }, 'Recodé depuis : ' + r.source + ' · exécution locale, sans IA ni réseau'), form,
     h('div', { class: 'tools' }, h('button', { class: 'b p', onclick: lancer }, '▶ Exécuter'), h('button', { class: 'b', onclick: () => { Object.assign(val, structuredClone(r.exemple)); dessiner(); lancer(); } }, 'Charger l\'exemple'), h('button', { class: 'b', onclick: () => { Object.assign(val, valeursInitiales(r)); dessiner(); sortie.replaceChildren(); } }, 'Réinitialiser'), r.champs.some((c) => c.type === 'csv') ? h('button', { class: 'b', onclick: () => importerCSV(r, val, dessiner) }, 'Importer un fichier CSV') : null), sortie);
   $('aside').classList.remove('on'); window.scrollTo(0, 0); $('main').scrollTop = 0;
 }
@@ -85,12 +151,12 @@ function ouvrirWorkflow(w) {
     const bar = h('div', { class: 'tools' }, h('button', { class: 'b p', onclick: () => download(`${w.id}.zip`, '', 'application/zip', zip(fichiers)) }, '⬇ Pack ZIP (' + fichiers.length + ' fichiers)'));
     sortie.replaceChildren(bar, ...blocs);
   };
-  vue.replaceChildren(h('button', { class: 'b menu', onclick: () => $('aside').classList.add('on') }, '☰ Menu'), h('h1', {}, 'Workflow · ' + w.nom), h('p', {}, w.desc), h('div', { class: 'card' }, h('ul', { class: 'l' }, w.etapes.map((id) => h('li', {}, parId(id).nom))), h('p', { class: 'src' }, 'Les scripts utilisent le profil Projet puis, à défaut, leurs données d\'exemple.')), h('div', { class: 'tools' }, h('button', { class: 'b p', onclick: lancer }, '▶ Exécuter le workflow')), sortie);
+  vueSet(h('button', { class: 'b menu', onclick: () => $('aside').classList.add('on') }, '☰ Menu'), h('h1', {}, 'Workflow · ' + w.nom), h('p', {}, w.desc), h('div', { class: 'card' }, h('ul', { class: 'l' }, w.etapes.map((id) => h('li', {}, parId(id).nom))), h('p', { class: 'src' }, 'Les scripts utilisent le profil Projet puis, à défaut, leurs données d\'exemple.')), h('div', { class: 'tools' }, h('button', { class: 'b p', onclick: lancer }, '▶ Exécuter le workflow')), sortie);
   $('aside').classList.remove('on'); marquer('wf:' + w.id);
 }
 function ouvrirRegles() {
   const rows = REGLES.map((r) => [r.titre, r.domaine, r.statut, r.depuis, r.fiabilite, r.resume, r.action]);
-  vue.replaceChildren(h('button', { class: 'b menu', onclick: () => $('aside').classList.add('on') }, '☰ Menu'), h('h1', {}, 'Règles Google intégrées'), h('p', {}, `Mises à jour le ${MAJ_REGLES}. Les règles de fiabilité « secondaire » ou « à confirmer » proviennent de sources non officielles : vérifiez-les dans l'aide Google avant d'agir.`), h('div', { class: 'card' }, h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['Règle', 'Domaine', 'Statut', 'Depuis', 'Fiabilité', 'Résumé', 'Action'].map((c) => h('th', {}, c)))), h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, String(c)))))))), h('h2', {}, 'Sources principales'), h('ul', { class: 'l' }, SOURCES_PRINCIPALES.map((s) => h('li', {}, Array.isArray(s) ? `${s[0]} — ${s[1]}` : String(s))))));
+  vueSet(h('button', { class: 'b menu', onclick: () => $('aside').classList.add('on') }, '☰ Menu'), h('h1', {}, 'Règles Google intégrées'), h('p', {}, `Mises à jour le ${MAJ_REGLES}. Les règles de fiabilité « secondaire » ou « à confirmer » proviennent de sources non officielles : vérifiez-les dans l'aide Google avant d'agir.`), h('div', { class: 'card' }, h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, ['Règle', 'Domaine', 'Statut', 'Depuis', 'Fiabilité', 'Résumé', 'Action'].map((c) => h('th', {}, c)))), h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, String(c)))))))), h('h2', {}, 'Sources principales'), h('ul', { class: 'l' }, SOURCES_PRINCIPALES.map((s) => h('li', {}, Array.isArray(s) ? `${s[0]} — ${s[1]}` : String(s))))));
   $('aside').classList.remove('on'); marquer('regles');
 }
 function ouvrirProjet() {
@@ -99,7 +165,7 @@ function ouvrirProjet() {
 }
 
 /* ---------- guide au lancement ---------- */
-const ETAPES = [['Choisissez un script', 'Le menu de gauche regroupe 64 scripts par métier : audit, création, mots-clés, budget, mesure, social, ventes, contenu, automatisation.'], ['Renseignez le profil Projet', 'Entreprise, site, ville, budget, CPA cible : ces valeurs pré-remplissent chaque script.'], ['Saisissez ou importez vos données', 'Collez un export CSV de Google Ads / Meta / GA4 ou chargez un fichier. « Charger l\'exemple » montre un cas complet.'], ['Exécutez', 'Le calcul est instantané et local : aucune IA, aucun envoi de données, aucun compte.'], ['Exportez', 'Copiez, téléchargez en .txt / .csv, ou importez le CSV dans Google Ads Editor.'], ['Enchaînez avec un workflow', 'Lancement, audit complet, conformité mesure : plusieurs scripts d\'un coup, avec pack ZIP.'], ['Vérifiez la conformité', 'L\'onglet « Règles Google » liste chaque règle 2026, sa date, sa fiabilité et l\'action à mener.'], ['Gardez la main', 'Rien n\'est publié pour vous : vous relisez puis importez dans vos comptes publicitaires.']];
+const ETAPES = [['Décrivez votre projet en une ligne', 'Nom, activité, ville, site, budget, CPA cible : l\'application extrait ces données localement et lance les 64 scripts en direct.'], ['Suivez le pipeline en 3D', 'Chaque métier est une planète, chaque script un satellite qui s\'allume quand il se termine. Le bilan final regroupe tous les résultats.'], ['Saisissez ou importez vos données', 'Collez un export CSV de Google Ads / Meta / GA4 ou chargez un fichier. « Charger l\'exemple » montre un cas complet.'], ['Exécutez', 'Le calcul est instantané et local : aucune IA, aucun envoi de données, aucun compte.'], ['Exportez', 'Copiez, téléchargez en .txt / .csv, ou importez le CSV dans Google Ads Editor.'], ['Enchaînez avec un workflow', 'Lancement, audit complet, conformité mesure : plusieurs scripts d\'un coup, avec pack ZIP.'], ['Vérifiez la conformité', 'L\'onglet « Règles Google » liste chaque règle 2026, sa date, sa fiabilité et l\'action à mener.'], ['Gardez la main', 'Rien n\'est publié pour vous : vous relisez puis importez dans vos comptes publicitaires.']];
 function guide() {
   const hero = `<svg viewBox="0 0 960 170" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sp2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285f4"/><stop offset=".45" stop-color="#ea4335"/><stop offset=".75" stop-color="#fbbc04"/><stop offset="1" stop-color="#34a853"/></linearGradient></defs><path fill="url(#sp2)" transform="translate(40 40) scale(2)" d="M12 0C12.6 6.6 17.4 11.4 24 12C17.4 12.6 12.6 17.4 12 24C11.4 17.4 6.6 12.6 0 12C6.6 11.4 11.4 6.6 12 0Z"><animateTransform attributeName="transform" type="translate" values="0 0;0 0" dur="1s" repeatCount="indefinite" additive="sum"/></path><text x="104" y="76" font-family="Google Sans,Inter,system-ui,sans-serif" font-size="42" fill="currentColor" style="fill:var(--tx)">AdsAuto_<tspan style="fill:var(--bl)">runner</tspan></text><text x="106" y="108" font-family="Google Sans Mono,ui-monospace,monospace" font-size="14" style="fill:var(--mu)">Guide de démarrage · 8 étapes · 64 scripts · règles Google 2026</text><rect x="106" y="126" width="240" height="6" rx="3" style="fill:var(--track)"/><rect x="106" y="126" width="60" height="6" rx="3" style="fill:var(--bl)"><animate attributeName="width" values="30;240;30" dur="4s" repeatCount="indefinite"/></rect><text x="920" y="150" text-anchor="end" font-family="Google Sans Mono,monospace" font-size="12" style="fill:var(--mu)">∇TLO · √t|o</text></svg>`;
   const m = $('#m-guide'); const box = $('.box', m);
@@ -110,6 +176,7 @@ function guide() {
 /* ---------- menu ---------- */
 function menu() {
   const nav = $('nav'), q = ($('#q').value || '').trim().toLowerCase(); nav.replaceChildren();
+  nav.append(h('button', { class: 'it', 'data-id': 'accueil', onclick: accueil }, '✦ Pipeline du projet'));
   nav.append(h('div', { class: 'cat' }, 'Workflows'));
   WORKFLOWS.filter((w) => !q || w.nom.toLowerCase().includes(q)).forEach((w) => nav.append(h('button', { class: 'it', 'data-id': 'wf:' + w.id, onclick: () => ouvrirWorkflow(w) }, '⛓ ' + w.nom)));
   CATEGORIES.forEach((c) => { const L = RUNNERS.filter((r) => r.cat === c.id && (!q || (r.nom + ' ' + r.desc + ' ' + r.source).toLowerCase().includes(q))); if (!L.length) return; nav.append(h('div', { class: 'cat' }, c.ico + ' ' + c.nom + ' · ' + L.length)); L.forEach((r) => nav.append(h('button', { class: 'it', 'data-id': r.id, onclick: () => ouvrirRunner(r.id) }, r.nom))); });
@@ -123,6 +190,6 @@ $('#h-info').textContent = `${RUNNERS.length} scripts · 0 octet envoyé`;
 $('#q').oninput = menu; $('#b-guide').onclick = guide; $('#b-projet').onclick = ouvrirProjet; $('#b-regles').onclick = ouvrirRegles;
 document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('on'); }));
 menu();
-vue.replaceChildren(h('button', { class: 'b menu', onclick: () => $('aside').classList.add('on') }, '☰ Menu'), h('h1', {}, 'Bienvenue'), h('p', {}, `${RUNNERS.length} scripts, ${WORKFLOWS.length} workflows, règles Google mises à jour le ${MAJ_REGLES}. Tout s'exécute sur votre appareil.`), h('div', { class: 'grid' }, CATEGORIES.map((c) => h('div', { class: 'card' }, h('b', {}, c.ico + ' ' + c.nom), h('p', { class: 'src' }, RUNNERS.filter((r) => r.cat === c.id).length + ' scripts'), h('button', { class: 'b', onclick: () => { const r = RUNNERS.find((x) => x.cat === c.id); ouvrirRunner(r.id); } }, 'Ouvrir')))));
+accueil();
 if (!store.get('guide_masque', false)) guide();
 window.__AAR = { RUNNERS, WORKFLOWS, ouvrirRunner };
