@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.vtlo.adsautorunner'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.vtlo.adsautorunner'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signé avec la clé de debug pour s'installer directement.
+            // Remplacez par votre propre signingConfig avant toute publication sur un store.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

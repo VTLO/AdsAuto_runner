@@ -1,0 +1,10 @@
+{
+  "name": "adsauto-runner",
+  "version": "1.0.0",
+  "description": "AdsAuto_runner — suite hors ligne d'automatisations publicitaires et marketing, conforme aux règles Google 2026.",
+  "type": "module",
+  "author": "VTLO",
+  "license": "GPL-3.0-only",
+  "scripts": { "build": "node scripts/build.mjs", "docs": "node scripts/docs.mjs", "test": "node scripts/test.mjs" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

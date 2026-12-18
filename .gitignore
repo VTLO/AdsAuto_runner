@@ -1,0 +1,7 @@
+node_modules/
+android/app/src/main/assets/www/
+windows/app/
+android/local.properties
+android/.gradle/
+android/**/build/
+*.log

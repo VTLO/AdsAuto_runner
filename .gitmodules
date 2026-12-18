@@ -1,0 +1,18 @@
+[submodule "vtlo-tools/VTLO_REcod3r"]
+	path = vtlo-tools/VTLO_REcod3r
+	url = https://github.com/VTLO/VTLO_REcod3r.git
+[submodule "vtlo-tools/VTLOlit3r"]
+	path = vtlo-tools/VTLOlit3r
+	url = https://github.com/VTLO/VTLOlit3r.git
+[submodule "vtlo-tools/VTLO-visutool"]
+	path = vtlo-tools/VTLO-visutool
+	url = https://github.com/VTLO/VTLO-visutool.git
+[submodule "vtlo-tools/VTLOffmp3g"]
+	path = vtlo-tools/VTLOffmp3g
+	url = https://github.com/VTLO/VTLOffmp3g.git
+[submodule "vtlo-tools/Toolkit_W3B1"]
+	path = vtlo-tools/Toolkit_W3B1
+	url = https://github.com/VTLO/Toolkit_W3B1.git
+[submodule "vtlo-tools/w3bch3ck"]
+	path = vtlo-tools/w3bch3ck
+	url = https://github.com/VTLO/w3bch3ck.git

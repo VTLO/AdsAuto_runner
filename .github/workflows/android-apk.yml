@@ -1,0 +1,36 @@
+name: AdsAuto_runner APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - 'app/**'
+      - 'core/**'
+      - 'scripts/build.mjs'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Tests et assemblage de l'application
+        run: |
+          npm ci || npm install
+          npm test
+          npm run build
+      - name: Compiler l'APK
+        working-directory: android
+        run: ./gradlew assembleDebug assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AdsAuto_runner-apk
+          path: android/app/build/outputs/apk/*/*.apk
