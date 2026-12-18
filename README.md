@@ -1,6 +1,7 @@
 <img width="1399" height="350" alt="gmp_certs-1024x661_0~3" src="https://github.com/user-attachments/assets/180894f1-7349-4801-bb1b-8fd50bee5706" />
 
-Fin de parcours Google Marketing Platform (SA360 / DV360) 98/100 RÉSULTATS Ads/Analytics/Marketing avec un pipeline fonctionnel où chaque script applique le cadre de travail de l'agent (contrôles, formules, limites de caractères, règles Google) sans IA, sans compte et sans réseau. Le résultat est instantané, reproductible et ne transmet aucune donnée.
+98/100 RÉSULTATS ! validation ! Fin de parcours Google Marketing Platform (SA360 / DV360) Ads/Analytics/Marketing avec un pipeline fonctionnel où chaque script applique le cadre de travail de l'agent (contrôles, formules, limites de caractères, règles Google) sans IA, sans compte et sans réseau. Le résultat est instantané, reproductible et ne transmet aucune donnée.
+Consent Mode v2, `ad_storage` comme signal unique des données publicitaires, exigences UE sur le consentement, AI Max, réglages de langue, promotions automatiques, nom d'entreprise, contrôles Performance Max, enchères, éditorial des annonces. Chaque règle porte sa date, sa source et un niveau de fiabilité : [docs/GUIDELINES_GOOGLE.md](docs/GUIDELINES_GOOGLE.md).
 
 <p align="center"><img src="assets/banner.svg" alt="AdsAuto_runner : tous les scripts" width="100%"></p>
 
@@ -27,10 +28,6 @@ Fin de parcours Google Marketing Platform (SA360 / DV360) 98/100 RÉSULTATS Ads/
 | Automatisation & reporting | 8 |
 
 Liste détaillée : [docs/SCRIPTS.md](docs/SCRIPTS.md). Cinq workflows enchaînent plusieurs scripts et exportent un pack ZIP (lancement de campagne, audit complet, conformité mesure, atelier créatif, contenu & croissance).
-
-## Règles Google 2026
-
-Consent Mode v2, `ad_storage` comme signal unique des données publicitaires (15 juin 2026), exigences UE sur le consentement, AI Max, réglages de langue, promotions automatiques, nom d'entreprise, contrôles Performance Max, enchères, éditorial des annonces. Chaque règle porte sa date, sa source et un niveau de fiabilité : [docs/GUIDELINES_GOOGLE.md](docs/GUIDELINES_GOOGLE.md). Les règles issues de sources secondaires sont signalées « secondaire » ou « à confirmer » : vérifiez-les dans l'aide Google.
 
 ## Utilisation
 
