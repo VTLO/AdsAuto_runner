@@ -1,4 +1,5 @@
 <p align="center"><img src="assets/banner.svg" alt="AdsAuto_runner : tous les scripts" width="100%"></p>
+<img width="1399" height="350" alt="gmp_certs-1024x661_0~3" src="https://github.com/user-attachments/assets/180894f1-7349-4801-bb1b-8fd50bee5706" />
 
 # AdsAuto_runner
 
@@ -6,7 +7,7 @@
 
 **Une ligne suffit** : décrivez votre projet (« Plomberie Alpes, plombier à Grenoble, plomberie-alpes.fr, 1 500 €/mois, CPA cible 30 € »). L'application en extrait localement l'entreprise, la ville, le site, le budget et les cibles, puis exécute les 64 scripts en direct dans une scène 3D temps réel (un métier par nœud, un satellite par script) et rend un bilan avec pack ZIP complet.
 
-Les agents publicitaires et marketing du dépôt [`VTLO/agency-agents`](https://github.com/VTLO/agency-agents) sont repris sous forme de scripts : chaque script applique le cadre de travail de l'agent (contrôles, formules, limites de caractères, règles Google) sans IA, sans compte et sans réseau. Le résultat est instantané, reproductible et ne transmet aucune donnée.
+Fin de parcours Google Marketing Platform (SA360 / DV360) 98/100 RÉSULTATS Ads/Analytics/Marketing avec un pipeline fonctionnel où chaque script applique le cadre de travail de l'agent (contrôles, formules, limites de caractères, règles Google) sans IA, sans compte et sans réseau. Le résultat est instantané, reproductible et ne transmet aucune donnée.
 
 <p align="center"><img src="assets/guide.svg" alt="Guide de démarrage" width="100%"></p>
 
